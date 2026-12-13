@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { STORAGE_KEY } from './config/constants';
+import { GOOGLE_CONFIG } from './config/constants';
+import { makeDemoData } from './demoData.js';
 import { Header } from './components/Header';
 import { WeekView } from './components/WeekView';
 import { TaskSummary } from './components/TaskSummary';
@@ -8,6 +9,11 @@ import { Timer } from './components/Timer';
 import { BottomNav } from './components/BottomNav';
 import { useGoogleDriveSync } from './hooks/useGoogleDriveSync';
 import { useTaskStore } from './store/useTaskStore';
+
+const hasDriveConfiguration = !GOOGLE_CONFIG.CLIENT_ID.startsWith('YOUR_')
+  && !GOOGLE_CONFIG.API_KEY.startsWith('YOUR_');
+const demoRequested = new URLSearchParams(window.location.search).get('demo') === '1';
+const isDemo = demoRequested || !hasDriveConfiguration;
 
 function App() {
   const [viewMode, setViewMode] = useState('week'); // 'week', 'calendar', or 'summary' - default to week
@@ -27,11 +33,10 @@ function App() {
     handleSignOut,
     manualSync,
     trackLocalChange,
-  } = useGoogleDriveSync();
+  } = useGoogleDriveSync(!isDemo);
 
-  // Clear localStorage on app start - tasks only come from Google Drive
   useEffect(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    if (isDemo) useTaskStore.getState().loadData(makeDemoData());
   }, []);
 
   useEffect(() => {
@@ -91,6 +96,7 @@ function App() {
   return (
     <div className="min-h-screen bg-dark-bg flex flex-col">
       <Header
+        isDemo={isDemo}
         isAuthenticated={isAuthenticated}
         syncStatus={syncStatus}
         lastSyncTime={lastSyncTime}
@@ -120,12 +126,15 @@ function App() {
             </div>
             
             <p className="text-xs sm:text-sm text-gray-400">
-              {isAuthenticated 
-                ? '✓ Auto-syncs every 8 hours • Click sync to update now'
-                : '⚠️ Connect Drive for cloud sync'
-              }
+              {isDemo
+                ? 'Sample tasks. Try any action; changes reset when you reload.'
+                : isAuthenticated
+                  ? 'Auto-syncs every 8 hours. Select sync to update now.'
+                  : 'Connect Drive to save and sync tasks.'}
             </p>
           </div>
+
+          {error && !isDemo && <p role="alert" className="mb-4 text-sm text-red-300">{error}</p>}
 
           {viewMode === 'week' && (
             <WeekView 

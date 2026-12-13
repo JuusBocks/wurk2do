@@ -5,7 +5,7 @@ import { decryptData, isEncrypted } from '../utils/encryption';
 import { decompressData, isCompressionSupported } from '../utils/compression';
 import { hashData, quickChecksum } from '../utils/dataHash';
 
-export const useGoogleDriveSync = () => {
+export const useGoogleDriveSync = (enabled = true) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [syncStatus, setSyncStatus] = useState('idle'); // idle, syncing, success, error
@@ -28,46 +28,72 @@ export const useGoogleDriveSync = () => {
   const loadData = useTaskStore(state => state.loadData);
   const getAllData = useTaskStore(state => state.getAllData);
 
-  // Initialize Google API
+  // Load provider libraries only when Drive is configured and the demo is off.
   useEffect(() => {
-    const initializeGapi = () => {
-      if (typeof window.gapi !== 'undefined') {
+    if (!enabled) {
+      setIsInitialized(true);
+      return;
+    }
+
+    let cancelled = false;
+    const scripts = [
+      'https://apis.google.com/js/api.js',
+      'https://accounts.google.com/gsi/client',
+    ].map(src => {
+      const existing = Array.from(document.scripts).find(script => script.src === src);
+      if (existing) return existing;
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      document.head.append(script);
+      return script;
+    });
+    const fail = () => {
+      window.clearInterval(connectWhenReady);
+      window.clearTimeout(timeout);
+      if (!cancelled) {
+        setError('Google Drive could not initialize. Reload to retry or open ?demo=1 to try the planner.');
+        setIsInitialized(true);
+      }
+    };
+    const timeout = window.setTimeout(fail, 12000);
+
+    const connectWhenReady = window.setInterval(() => {
+      if (!window.gapi || !window.google?.accounts?.oauth2) return;
+      window.clearInterval(connectWhenReady);
+      try {
+        tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CONFIG.CLIENT_ID,
+          scope: GOOGLE_CONFIG.SCOPES,
+          callback: () => {},
+        });
         window.gapi.load('client', async () => {
           try {
             await window.gapi.client.init({
               apiKey: GOOGLE_CONFIG.API_KEY,
               discoveryDocs: GOOGLE_CONFIG.DISCOVERY_DOCS,
             });
-            setIsInitialized(true);
-          } catch (err) {
-            console.error('Error initializing GAPI:', err);
-            setError('Failed to initialize Google API');
+            if (!cancelled) setIsInitialized(true);
+          } catch {
+            fail();
+          } finally {
+            window.clearTimeout(timeout);
           }
         });
-      }
-    };
-
-    const initializeGIS = () => {
-      if (typeof window.google !== 'undefined' && window.google.accounts) {
-        tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
-          client_id: GOOGLE_CONFIG.CLIENT_ID,
-          scope: GOOGLE_CONFIG.SCOPES,
-          callback: '', // Will be set in handleAuthClick
-        });
-      }
-    };
-
-    // Wait for scripts to load
-    const checkInterval = setInterval(() => {
-      if (typeof window.gapi !== 'undefined' && typeof window.google !== 'undefined') {
-        clearInterval(checkInterval);
-        initializeGapi();
-        initializeGIS();
+      } catch {
+        window.clearTimeout(timeout);
+        fail();
       }
     }, 100);
 
-    return () => clearInterval(checkInterval);
-  }, []);
+    scripts.forEach(script => script.addEventListener('error', fail));
+    return () => {
+      cancelled = true;
+      window.clearInterval(connectWhenReady);
+      window.clearTimeout(timeout);
+      scripts.forEach(script => script.removeEventListener('error', fail));
+    };
+  }, [enabled]);
 
   // Find or create the wurk2do folder in Google Drive
   const getOrCreateFolder = useCallback(async () => {

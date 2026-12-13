@@ -371,7 +371,8 @@ export const CalendarView = ({ tasks, onAddTask, onUpdateTask, onDeleteTask, onT
                           <div
                             key={task.id}
                             className={`
-                              absolute p-2 rounded border-l-4 shadow-md
+                              absolute px-2 py-1 rounded border-l-4 shadow-md overflow-hidden
+                              hover:z-20 hover:!min-h-28 focus-within:z-20 focus-within:!min-h-28
                               transition-all cursor-pointer group
                               ${getPriorityColor(task.priority || 0)}
                               ${task.completed ? 'opacity-50' : 'opacity-100'}
@@ -383,14 +384,14 @@ export const CalendarView = ({ tasks, onAddTask, onUpdateTask, onDeleteTask, onT
                               left: `${leftPercent}%`,
                               width: `${widthPercent}%`,
                               height: `${Math.max(task.height - 2, HOUR_HEIGHT * 0.5)}px`,
-                              minHeight: '40px',
+                              minHeight: '48px',
                               paddingLeft: task.totalColumns > 1 ? '4px' : '8px',
                               paddingRight: task.totalColumns > 1 ? '4px' : '8px',
                             }}
                             onClick={(e) => handleTaskClick(day, task, e)}
                           >
                             {/* Task Header */}
-                            <div className="flex items-start justify-between gap-1 mb-1">
+                            <div className="flex items-start justify-between gap-1 leading-none mb-0.5">
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -405,7 +406,7 @@ export const CalendarView = ({ tasks, onAddTask, onUpdateTask, onDeleteTask, onT
                                 {task.completed ? '✓' : '○'}
                               </button>
                               {task.totalColumns <= 2 && (
-                                <div className="flex gap-1">
+                                <div className="flex gap-1 h-4 items-center">
                                   {/* Priority Toggle */}
                                   <button
                                     onClick={(e) => {
@@ -478,10 +479,11 @@ export const CalendarView = ({ tasks, onAddTask, onUpdateTask, onDeleteTask, onT
                             {/* Task Time Info */}
                             <div className={`
                               ${task.totalColumns > 1 ? 'text-[10px]' : 'text-xs'}
-                              opacity-90 flex items-center 
-                              ${task.totalColumns > 1 ? 'flex-col gap-0.5' : 'justify-between gap-2'}
+                              flex items-center
+                              ${task.height < 90 ? 'opacity-0 group-hover:opacity-90 group-focus-within:opacity-90' : 'opacity-90'}
+                              ${task.totalColumns > 1 ? 'flex-col gap-0.5' : 'justify-between gap-0.5'}
                             `}>
-                              <span className="font-mono text-[10px]">{hourToTimeSlot(task.startHour)}</span>
+                              <span className="font-mono whitespace-nowrap text-[10px]">{hourToTimeSlot(task.startHour)}</span>
                               {task.totalColumns <= 2 && (
                                 <span className="flex items-center gap-1">
                                   <input
@@ -509,7 +511,7 @@ export const CalendarView = ({ tasks, onAddTask, onUpdateTask, onDeleteTask, onT
 
                             {/* Priority Indicator */}
                             {task.priority > 0 && (
-                              <div className={`absolute top-1 right-1 ${task.totalColumns > 1 ? 'text-xs' : 'text-sm'}`}>
+                              <div className={`pointer-events-none absolute top-1 right-1 group-hover:opacity-0 group-focus-within:opacity-0 ${task.totalColumns > 1 ? 'text-xs' : 'text-sm'}`}>
                                 {task.priority === 3 && '🔴'}
                                 {task.priority === 2 && '🟠'}
                                 {task.priority === 1 && '🟡'}

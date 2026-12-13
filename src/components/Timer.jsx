@@ -176,6 +176,8 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
                       className="flex items-center gap-2 text-[11px] text-gray-300"
                     >
                       <button
+                        aria-label={`Complete ${task.text}`}
+                        disabled={task.completed}
                         onClick={() => onTaskComplete && onTaskComplete(task.day, task.id)}
                         className={`
                           flex-shrink-0 w-4 h-4 rounded border-2 transition-all
@@ -294,11 +296,12 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
   // Focus Mode (full screen)
   if (isFocusMode) {
     return (
-      <div className="fixed inset-0 bg-dark-bg z-50 flex flex-col items-center justify-center p-6 overflow-y-auto">
+      <div className="fixed inset-0 bg-dark-bg z-[60] flex flex-col items-center justify-[safe_center] px-4 py-5 pt-20 lg:pt-5 overflow-y-auto overscroll-contain [&>*]:shrink-0">
         {/* Close button */}
         <button
+          aria-label="Close focus mode"
           onClick={() => setIsFocusMode(false)}
-          className="absolute top-4 right-4 p-3 bg-dark-surface hover:bg-dark-hover rounded-full transition-colors touch-manipulation z-10"
+          className="fixed top-4 right-4 p-3 bg-dark-surface hover:bg-dark-hover rounded-full transition-colors touch-manipulation z-10"
         >
           <svg className="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -307,7 +310,7 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
 
         {/* Task List */}
         {totalTasks > 0 && (
-          <div className="mb-8 w-full max-w-2xl">
+          <div className="mb-4 w-full max-w-2xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-bold text-gray-200">
                 Focus Tasks ({completedCount}/{totalTasks})
@@ -329,6 +332,8 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
                 >
                   {/* Checkbox */}
                   <button
+                    aria-label={`Complete ${task.text}`}
+                    disabled={task.completed}
                     onClick={() => onTaskComplete && onTaskComplete(task.day, task.id)}
                     className={`
                       flex-shrink-0 w-6 h-6 rounded border-2 transition-all touch-manipulation mt-0.5
@@ -385,7 +390,7 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
 
         {/* Suggested Session (based on task durations) */}
         {totalTasks > 0 && (
-          <div className="w-full max-w-md mb-8 bg-dark-surface rounded-xl border border-dark-border p-4">
+          <div className="w-full max-w-md mb-4 bg-dark-surface rounded-xl border border-dark-border p-4">
             <h3 className="text-sm font-semibold text-gray-200 mb-2">
               Suggested session from task durations
             </h3>
@@ -436,8 +441,8 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
         )}
 
         {/* Large Circular Timer */}
-        <div className="relative mb-12">
-          <svg className="w-64 h-64 sm:w-80 sm:h-80 transform -rotate-90">
+        <div className="relative mb-4">
+          <svg viewBox="0 0 320 320" className="w-60 h-60 transform -rotate-90">
             {/* Background circle */}
             <circle
               cx="160"
@@ -479,8 +484,8 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
         </div>
 
         {/* Duration Presets + Manual Entry */}
-        <div className="flex flex-col items-center gap-3 mb-8">
-          <div className="flex gap-2">
+        <div className="flex flex-col items-center gap-3 mb-4">
+          <div className="flex flex-wrap justify-center gap-2">
             {[5, 15, 25, 45, 60].map(mins => (
               <button
                 key={mins}
@@ -499,6 +504,7 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
             <span>Custom:</span>
             <input
               type="number"
+              aria-label="Custom focus time in minutes"
               min="1"
               max="240"
               step="1"
@@ -511,7 +517,7 @@ export const Timer = ({ selectedTasks = [], onTaskComplete, onClearTasks, compac
         </div>
 
         {/* Controls */}
-        <div className="flex gap-4">
+        <div className="flex flex-wrap justify-center gap-4">
           {!isRunning ? (
             <button
               onClick={handleStart}

@@ -1,251 +1,49 @@
-# Week2Do - Privacy-Focused Weekly Planner
+# wurk2do
 
-A self-hosted, privacy-focused weekly planner web application that uses Google Drive as a backend database. Your data stays in your own Google Drive, ensuring complete privacy and control.
+A weekly planner that turns a task list into a schedule and a focus session. Set a start time and duration once, then see the task on the weekly board, in the hourly calendar and in the progress summary.
 
-![Tech Stack](https://img.shields.io/badge/React-18.3-blue)
-![Vite](https://img.shields.io/badge/Vite-5.2-purple)
-![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4-cyan)
-![Zustand](https://img.shields.io/badge/Zustand-4.5-orange)
+![Week view with task cards, priority markers, start times and estimates](docs/screenshots/week.jpg)
 
-## 🚀 Features
+## Try it without an account
 
-- **📅 Calendar & Week Views**: Toggle between calendar-style time slots and traditional weekly columns
-- **✅ Task Management**: Add, edit, delete, and mark tasks as completed
-- **⭐ Priority Levels**: High, Medium, Low priority with visual indicators and auto-sorting
-- **⏱️ Pomodoro Timer**: Built-in adjustable timer with focus mode for task-based time tracking
-- **🎯 Drag & Drop**: Move tasks between days effortlessly
-- **⏰ Estimated Hours**: Assign and track estimated time for each task
-- **📊 Task Summary**: Comprehensive list view of all tasks with priority and completion status
-- **🔒 End-to-End Encryption**: AES-256-GCM encryption - your data is encrypted before upload to Google Drive
-- **🗜️ Data Compression**: Gzip compression reduces payload size by 60% for faster syncs
-- **☁️ Smart Sync**: Intelligent change detection and caching minimize API calls (8-hour auto-sync)
-- **💾 Local-First**: Instant loading from LocalStorage, works offline
-- **📱 PWA Support**: Install on iPhone home screen, works like a native app
-- **🌙 Dark Mode**: Beautiful, minimalist dark theme optimized for mobile
-- **🔐 Privacy-Focused**: Your data stays in YOUR Google Drive, encrypted with your unique key
-- **🐳 Self-Hostable**: Easy deployment with Docker
+Use Node.js 22 and npm. From the repository root:
 
-## 🏗️ Architecture
-
-```
-├── src/
-│   ├── components/
-│   │   ├── Header.jsx          # Top navigation with sync status
-│   │   ├── WeekView.jsx         # Main week layout
-│   │   ├── DayColumn.jsx        # Individual day column
-│   │   └── TaskCard.jsx         # Task item component
-│   ├── hooks/
-│   │   └── useGoogleDriveSync.js  # Google Drive integration
-│   ├── store/
-│   │   └── useTaskStore.js      # Zustand state management
-│   ├── config/
-│   │   └── constants.js         # Configuration constants
-│   ├── App.jsx                  # Main application
-│   └── main.jsx                 # Entry point
-├── Dockerfile                   # Docker build configuration
-├── docker-compose.yml           # Docker Compose setup
-└── nginx.conf                   # Nginx configuration
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
 
-## 📦 Installation
+Open [the sample week](http://127.0.0.1:3000/?demo=1). If Vite selects another port, append `?demo=1` to the URL it prints.
 
-### Prerequisites
+**Demo mode is temporary.** It starts with nine fictional tasks, skips Google sign-in and does not upload anything. Reloading restores the sample week. The app also opens in demo mode automatically if either Google setting is missing.
 
-- Node.js 18+ and npm
-- Google Cloud Project with Drive API enabled
-- (Optional) Docker for containerized deployment
+## A one-minute tour
 
-### 1. Clone and Install Dependencies
+1. In **Week**, scroll sideways to look through the days. Select a star to change priority or a time badge to change a task’s schedule.
+2. In **Calendar**, scroll to Monday at 11 AM. “Review project brief” spans 90 minutes. Choose an empty time slot to add a task.
+3. In **Week**, hover over a card and choose **Add to timer focus list**. Select **Focus** beside the countdown. Use the suggested session or set your own duration.
+4. Mark the task complete. In **Summary**, the completed count and remaining priorities reflect the change.
 
-```bash
-git clone <your-repo-url>
-cd week2do
-npm install
-```
+| Calendar | Focus session | Week summary |
+| --- | --- | --- |
+| [![Sample appointments in the hourly grid](docs/screenshots/calendar.jpg)](docs/screenshots/calendar.jpg) | [![Selected tasks, session estimate and countdown](docs/screenshots/focus.jpg)](docs/screenshots/focus.jpg) | [![Two of nine sample tasks complete](docs/screenshots/summary.jpg)](docs/screenshots/summary.jpg) |
 
-### 2. Configure Google Drive API
+[View the mobile board](docs/screenshots/planner-mobile.jpg)
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select an existing one
-3. Enable the **Google Drive API**
-4. Create credentials:
-   - **API Key**: For Drive API access
-   - **OAuth 2.0 Client ID**: For user authentication
-5. Configure OAuth consent screen
-6. Add authorized JavaScript origins:
-   - `http://localhost:3000` (development)
-   - Your production domain (e.g., `https://yourdomain.com`)
+## Optional Google Drive sync
 
-### 3. Set Up Environment Variables
+For your own tasks, enable the Drive API for a Google Cloud project and configure a web OAuth client for the exact origin you use. Copy [.env.example](.env.example) to `.env.local`, set `VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_API_KEY`, restart Vite and open the app **without** `?demo=1`. Choose **Connect**. Restrict the browser API key to the intended origin and API. Vite exposes both values in the browser; never put an OAuth client secret there.
 
-```bash
-cp .env.example .env
-```
+The [Drive hook](src/hooks/useGoogleDriveSync.js) requests the `drive.file` scope. It syncs at sign-in, on manual sync and on an eight-hour interval while connected. Use manual sync before closing the tab; edits are not saved on every change.
 
-Edit `.env` and add your credentials:
+**Storage:** The current uploader writes plain JSON to `wurk2do-tasks/my_weektodo_data.json`. It can also find an older file at the root of Drive. Older documentation about encryption and compression describes legacy formats. New uploads are not end-to-end encrypted by the app. Live OAuth and Drive sync were not tested for this demo.
 
-```env
-VITE_GOOGLE_CLIENT_ID=your_client_id_here.apps.googleusercontent.com
-VITE_GOOGLE_API_KEY=your_api_key_here
-```
+## Development
 
-### 4. Run Development Server
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Check sample isolation, time prefixes, identifiers and completion counts. |
+| `npm run build` | Build the production bundle in `dist/`. |
+| `npm run preview -- --host 127.0.0.1` | Serve the built bundle locally. Append `?demo=1` to test the demo. |
 
-```bash
-npm run dev
-```
-
-Visit `http://localhost:3000`
-
-## 🐳 Docker Deployment
-
-### Using Docker Compose (Recommended)
-
-```bash
-# Build and run
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop
-docker-compose down
-```
-
-The app will be available at `http://localhost:8080`
-
-### Using Docker Directly
-
-```bash
-# Build
-docker build -t week2do .
-
-# Run
-docker run -d -p 8080:80 --name week2do week2do
-
-# Stop
-docker stop week2do
-```
-
-## 🔧 Configuration
-
-### Google Drive Sync
-
-The app uses `my_weektodo_data.json` in your Google Drive to store data. The sync logic:
-
-1. **Initial Load**: Data loads instantly from LocalStorage
-2. **Connection**: When you connect to Google Drive, it checks for existing data
-3. **Conflict Resolution**: If Drive data is newer, it updates local. Otherwise, local data is uploaded.
-4. **Auto-Sync**: Changes are automatically synced to Drive after a 2-second debounce
-
-### Customization
-
-Edit `src/config/constants.js` to customize:
-
-```javascript
-export const GOOGLE_CONFIG = {
-  FILE_NAME: 'my_weektodo_data.json',  // Change filename
-  SCOPES: '...',                        // Modify permissions
-};
-
-export const SYNC_DELAY = 2000;         // Sync debounce delay (ms)
-```
-
-## 🎨 UI Customization
-
-The app uses Tailwind CSS with a custom dark theme. Edit `tailwind.config.js` to customize colors:
-
-```javascript
-theme: {
-  extend: {
-    colors: {
-      dark: {
-        bg: '#0f0f0f',       // Main background
-        surface: '#1a1a1a',  // Card backgrounds
-        border: '#2a2a2a',   // Border color
-        hover: '#252525',    // Hover states
-      }
-    },
-  },
-}
-```
-
-## 🔐 Security & Privacy
-
-- **No Backend Server**: Completely client-side, no data passes through any server
-- **Your Google Drive**: Data is stored only in your personal Google Drive
-- **OAuth 2.0**: Secure authentication using Google's OAuth
-- **Minimal Permissions**: Only requests access to app-created files (`drive.file` scope)
-- **Open Source**: Full transparency, audit the code yourself
-
-## 📱 Browser Support
-
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-
-## 🛠️ Development
-
-### Build for Production
-
-```bash
-npm run build
-```
-
-### Preview Production Build
-
-```bash
-npm run preview
-```
-
-### Lint Code
-
-```bash
-npm run lint
-```
-
-## 📊 Data Structure
-
-Tasks are stored in JSON format:
-
-```json
-{
-  "tasks": {
-    "Monday": [
-      {
-        "id": "task_123",
-        "text": "Complete project",
-        "completed": false,
-        "createdAt": 1234567890
-      }
-    ],
-    "Tuesday": [],
-    ...
-  },
-  "lastModified": 1234567890
-}
-```
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 📄 License
-
-MIT License - feel free to use this project for personal or commercial purposes.
-
-## 🙏 Acknowledgments
-
-- Inspired by [WeekToDo](https://weektodo.me/)
-- Built with [React](https://react.dev/), [Vite](https://vitejs.dev/), and [Tailwind CSS](https://tailwindcss.com/)
-- Drag and drop powered by [@hello-pangea/dnd](https://github.com/hello-pangea/dnd)
-- State management by [Zustand](https://github.com/pmndrs/zustand)
-
-## 📞 Support
-
-If you encounter any issues or have questions, please open an issue on GitHub.
-
----
-
-**Built with ❤️ for privacy-conscious users**
-
+React renders the views, Zustand holds the shared task data, and Vite builds the app. Start with [App.jsx](src/App.jsx) for mode selection and [demoData.js](src/demoData.js) for the sample week. The [task store](src/store/useTaskStore.js) owns task changes.
